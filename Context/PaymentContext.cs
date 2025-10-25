@@ -5,64 +5,40 @@ using PaymentSystem.Interfaces;
 using PaymentSystem.Models;
 using PaymentSystem.Factory;
 using PaymentSystem.Enums;
+using PaymentSystem.Queue;
+using System.ComponentModel;
 
 namespace PaymentSystem.Context
 {
   public class PaymentContext
   {
-    PaymentRequest request1 = new PaymentRequest
+    public readonly NotificationQueue _queue;
+    private readonly List<IPaymentNotificationObserver> _observer = new();
+    public PaymentContext(NotificationQueue queue)
     {
-      Amount = 100.00m,
-      cardNumber = "1234567890123456",
-      cardHolderName = "John Doe",
-      expirationDate = "12/25",
-      cvv = "123"
-    };
+      _queue = queue;
+    }
 
-    PaymentRequest request2 = new PaymentRequest
+    public void AttachObserver(IPaymentNotificationObserver observer)
     {
-      Amount = 100.00m,
-      upiId = "johndoe@upi"
-    };
+      _observer.Add(observer);
+    }
 
-
-    PaymentRequest request3 = new PaymentRequest
+    public void ProcessPayment(PaymentRequest request)
     {
-      Amount = 100.00m,
-
-      bankName = "Bank of Examples",
-      userName = "johndoe",
-      password = "securepassword"
-    };
-
-
-
-    public void ExecutePayment()
-    {
-      IPaymentStrategy _strategy = PaymentStrategyFactory.GetPaymentStrategy(StrategyType.CreditCard);
-      if (_strategy.validatePaymentDetails(request1))
+      IPaymentStrategy _strategy = PaymentStrategyFactory.GetPaymentStrategy(request.paymentType);
+      if (_strategy.validatePaymentDetails(request))
       {
-        _strategy.ProcessPayment(request1);
-      }
-      else
-      {
-        Console.WriteLine("Invalid payment details.");
-      }
+        Console.WriteLine("Payment Intiated____");
+        _strategy.ProcessPayment(request);
+        Console.WriteLine("Payment Successful____");
 
-      _strategy = PaymentStrategyFactory.GetPaymentStrategy(StrategyType.UPI);
-      if (_strategy.validatePaymentDetails(request2))
-      {
-        _strategy.ProcessPayment(request2);
-      }
-      else
-      {
-        Console.WriteLine("Invalid payment details.");
-      }
+        foreach(var observer in _observer)
+        {
+          Console.WriteLine("💰 Payment successful. Queueing notifications...");
+          _queue.Enqueue(request, observer);
+        }
 
-      _strategy = PaymentStrategyFactory.GetPaymentStrategy(StrategyType.InternetBanking);
-      if (_strategy.validatePaymentDetails(request3))
-      {
-        _strategy.ProcessPayment(request3);
       }
       else
       {

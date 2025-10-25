@@ -1,4 +1,5 @@
 using System;
+using PaymentSystem.Enums;
 
 namespace PaymentSystem.Models
 {
@@ -19,6 +20,8 @@ namespace PaymentSystem.Models
     public string? bankName { get; set; }
     public string? userName { get; set; }
     public string? password { get; set; }
+
+    public StrategyType paymentType  { get; set; }
   }
 
 }
